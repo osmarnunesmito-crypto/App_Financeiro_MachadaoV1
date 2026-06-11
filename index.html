@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Controle Financeiro</title>
+  <style>
+    :root{
+      --bg:#0b1220;
+      --card:#101a33;
+      --muted:#9bb0d0;
+      --text:#eaf0ff;
+      --line:rgba(255,255,255,.10);
+      --in:#22c55e;
+      --out:#ef4444;
+      --warn:#f59e0b;
+      --btn:#2563eb;
+      --btn2:#334155;
+      --focus:rgba(37,99,235,.35);
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0; padding:28px;
+      font-family: system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background: radial-gradient(1000px 600px at 10% 10%, rgba(37,99,235,.22), transparent 60%),
+                  radial-gradient(900px 500px at 90% 20%, rgba(34,197,94,.18), transparent 55%),
+                  var(--bg);
+      color:var(--text);
+    }
+    h1{ margin:0 0 18px; font-size:28px; letter-spacing:.2px; }
+    .wrap{ max-width: 1200px; margin:0 auto; }
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.04), transparent 60%), var(--card);
+      border:1px solid var(--line);
+      border-radius:16px;
+      box-shadow: var(--shadow);
+      padding:16px;
+    }
+    .grid{
+      display:grid;
+      grid-template-columns: 190px 150px 140px 1fr 170px 120px 130px;
+      gap:12px;
+      align-items:end;
+    }
+    label{ display:grid; gap:6px; font-size:13px; color:var(--muted); }
+    input, select, button{
+      width:100%;
+      padding:10px 12px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.05);
+      color:var(--text);
+      outline:none;
+    }
+    input:focus, select:focus{ box-shadow: 0 0 0 4px var(--focus); border-color: rgba(37,99,235,.65); }
+    input::placeholder{ color: rgba(234,240,255,.45); }
+    select option{ color:#111827; }
+    .btn{
+      background: linear-gradient(180deg, rgba(255,255,255,.14), transparent), var(--btn);
+      border-color: rgba(37,99,235,.6);
+      font-weight:700;
+      cursor:pointer;
+    }
+    .btn:active{ transform: translateY(1px); }
+    .btn-secondary{
+      background: linear-gradient(180deg, rgba(255,255,255,.10), transparent), var(--btn2);
+      border-color: rgba(255,255,255,.14);
+      cursor:pointer;
+    }
+    .subrow{
+      display:flex; gap:12px; flex-wrap:wrap;
+      margin-top:12px;
+      align-items:center;
+      justify-content:space-between;
+    }
+    .hint{ color:var(--muted); font-size:13px; }
+    .filters{
+      display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+    }
+    .filters input, .filters select{ width:auto; min-width: 180px; }
+    .kpis{
+      display:grid;
+      grid-template-columns: repeat(3, minmax(0,1fr));
+      gap:12px;
+      margin-top:14px;
+    }
+    .kpi{
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:12px;
+      background: rgba(255,255,255,.03);
+    }
+    .kpi .t{ color:var(--muted); font-size:12px; }
+    .kpi .v{ margin-top:6px; font-size:20px; font-weight:800; }
+    .kpi.in .v{ color: var(--in); }
+    .kpi.out .v{ color: var(--out); }
+    .kpi.bal .v{ color: var(--text); }
+    .kpi.bal.negative .v{ color: var(--warn); }
+
+    table{
+      width:100%;
+      border-collapse:separate;
+      border-spacing:0;
+      margin-top:14px;
+      overflow:hidden;
+      border-radius:14px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.02);
+    }
+    thead th{
+      text-align:left;
+      font-size:12px;
+      color: rgba(234,240,255,.75);
+      letter-spacing:.4px;
+      text-transform:uppercase;
+      background: rgba(255,255,255,.04);
+      border-bottom:1px solid var(--line);
+      padding:12px;
+    }
+    tbody td{
+      padding:12px;
+      border-bottom:1px solid rgba(255,255,255,.08);
+      vertical-align:middle;
+    }
+    tbody tr:hover{ background: rgba(255,255,255,.03); }
+    .right{ text-align:right; }
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:12px;
+      font-weight:700;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.03);
+    }
+    .dot{ width:8px; height:8px; border-radius:99px; display:inline-block; }
+    .pill.in .dot{ background: var(--in); }
+    .pill.out .dot{ background: var(--out); }
+
+    .actions{
+      display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;
+    }
+    .mini{
+      width:auto;
+      padding:8px 10px;
+      border-radius:10px;
+      font-size:12px;
+      font-weight:700;
+      cursor:pointer;
+      background: rgba(255,255,255,.04);
+    }
+    .mini.danger{ border-color: rgba(239,68,68,.55); }
+    .mini.primary{ border-color: rgba(37,99,235,.55); }
+
+    /* ===== Responsividade geral ===== */
+    @media (max-width: 980px){
+      body{ padding:16px; }
+      h1{ font-size:22px; }
+
+      .grid{ grid-template-columns: 1fr 1fr; }
+      .actions{ justify-content:flex-start; }
+      .filters input, .filters select{ min-width: 140px; }
+
+      .kpis{ grid-template-columns: 1fr; }
+      .kpi .v{ font-size:18px; }
+    }
+
+    /* ===== Mobile: formulário em 1 coluna e tabela vira "cards" ===== */
+    @media (max-width: 640px){
+      .grid{ grid-template-columns: 1fr; }
+
+      .filters{
+        width:100%;
+      }
+      .filters input, .filters select, .filters button{
+        width:100%;
+        min-width: 0;
+      }
+
+      table{ border:none; background:transparent; }
+      thead{ display:none; }
+
+      tbody{ display:block; }
+      tbody tr{
+        display:block;
+        margin-top:12px;
+        border:1px solid var(--line);
+        border-radius:14px;
+        background: rgba(255,255,255,.02);
+        overflow:hidden;
+      }
+
+      tbody td{
+        display:flex;
+        gap:12px;
+        justify-content:space-between;
+        align-items:flex-start;
+        border-bottom:1px solid rgba(255,255,255,.08);
+        padding:10px 12px;
+        text-align:left !important;
+
+        word-break: break-word;
+        overflow-wrap: anywhere;
+      }
+
+      tbody td:last-child{ border-bottom:none; }
+
+      tbody td::before{
+        content: attr(data-label);
+        flex: 0 0 110px;
+        color: rgba(234,240,255,.65);
+        font-size:12px;
+        letter-spacing:.3px;
+        text-transform:uppercase;
+      }
+
+      tbody td > *{
+        max-width: calc(100% - 120px);
+      }
+
+      tbody td[data-label="Valor"]{
+        font-weight:800;
+      }
+
+      .actions{
+        width:100%;
+        justify-content:flex-start;
+      }
+
+      .mini{
+        flex: 1 1 auto;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <h1>Controle Financeiro</h1>
+
+    <div class="card">
+      <div class="grid">
+        <label>
+          Mês
+          <input id="monthPicker" type="month" />
+        </label>
+
+        <label>
+          Data
+          <input id="dateInput" type="date" />
+        </label>
+
+        <label>
+          Tipo
+          <select id="typeInput">
+            <option value="receita">Receita</option>
+            <option value="despesa" selected>Despesa</option>
+          </select>
+        </label>
+
+        <label>
+          Descrição
+          <input id="descInput" type="text" placeholder="Ex.: Salário, Aluguel, Mercado..." />
+        </label>
+
+        <label>
+          Valor (R$)
+          <input id="valueInput" type="text" inputmode="decimal" placeholder="0,00" />
+        </label>
+
+        <label>
+          Categoria
+          <select id="catInput"></select>
+        </label>
+
+        <div style="display:flex; gap:10px;">
+          <button id="btnAdd" class="btn" type="button">Adicionar</button>
+          <button id="btnClear" class="btn-secondary" type="button">Limpar mês</button>
+        </div>
+      </div>
+
+      <div class="subrow">
+        <div class="hint">Dica: os dados ficam salvos no seu navegador (localStorage) por mês.</div>
+
+        <div class="filters">
+          <input id="searchInput" type="text" placeholder="Buscar descrição..." />
+          <select id="filterType">
+            <option value="todos">Todos os tipos</option>
+            <option value="receita">Receitas</option>
+            <option value="despesa">Despesas</option>
+          </select>
+          <select id="filterCat"></select>
+          <button id="btnExport" class="btn-secondary" type="button">Exportar CSV</button>
+        </div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi in">
+          <div class="t">Total receitas</div>
+          <div class="v" id="totalReceitas">R$ 0,00</div>
+        </div>
+        <div class="kpi out">
+          <div class="t">Total despesas</div>
+          <div class="v" id="totalDespesas">R$ 0,00</div>
+        </div>
+        <div class="kpi bal">
+          <div class="t">Saldo</div>
+          <div class="v" id="saldo">R$ 0,00</div>
+        </div>
+      </div>
+
+      <table aria-label="Lançamentos">
+        <thead>
+          <tr>
+            <th style="width:140px;">Data</th>
+            <th style="width:160px;">Tipo</th>
+            <th>Descrição</th>
+            <th style="width:180px;">Categoria</th>
+            <th class="right" style="width:160px;">Valor</th>
+            <th class="right" style="width:220px;">Ações</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyLancamentos"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const $ = (s) => document.querySelector(s);
+
+      const els = {
+        monthPicker: $("#monthPicker"),
+        dateInput: $("#dateInput"),
+        typeInput: $("#typeInput"),
+        descInput: $("#descInput"),
+        valueInput: $("#valueInput"),
+        catInput: $("#catInput"),
+        btnAdd: $("#btnAdd"),
+        btnClear: $("#btnClear"),
+        btnExport: $("#btnExport"),
+        searchInput: $("#searchInput"),
+        filterType: $("#filterType"),
+        filterCat: $("#filterCat"),
+        tbody: $("#tbodyLancamentos"),
+        totalReceitas: $("#totalReceitas"),
+        totalDespesas: $("#totalDespesas"),
+        saldo: $("#saldo")
+      };
+
+      const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
+      const CATEGORIES = [
+        "Sem categoria",
+        "Salário",
+        "Freelance",
+        "Alimentação",
+        "Moradia",
+        "Transporte",
+        "Saúde",
+        "Educação",
+        "Lazer",
+        "Contas (água/luz/internet)",
+        "Outros"
+      ];
+
+      function pad2(n){ return String(n).padStart(2,"0"); }
+      function todayISO(){
+        const d=new Date();
+        return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+      }
+      function monthISO(d=new Date()){
+        return `${d.getFullYear()}-${pad2(d.getMonth()+1)}`;
+      }
+
+      // ====== INSERÇÃO (LOCAL CERTO): formata data ISO (YYYY-MM-DD) para pt-BR (DD/MM/AAAA) ======
+      function isoToPT(isoDate){
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || ""));
+        if(!m) return String(isoDate || "");
+        const [, y, mo, d] = m;
+        return `${d}/${mo}/${y}`;
+      }
+      // =========================================================================================
+
+      function keyForMonth(m){ return `finapp:${m}`; }
+
+      function load(month){
+        const raw = localStorage.getItem(keyForMonth(month));
+        if(!raw) return [];
+        try { const arr = JSON.parse(raw); return Array.isArray(arr) ? arr : []; }
+        catch { return []; }
+      }
+      function save(month, items){
+        localStorage.setItem(keyForMonth(month), JSON.stringify(items));
+      }
+      function uid(){
+        return Math.random().toString(16).slice(2) + "-" + Date.now().toString(16);
+      }
+
+      // Aceita "10,50", "10.50", "1.234,56"
+      function parseBRL(text){
+        const s = String(text ?? "").trim();
+        if(!s) return NaN;
+        let t = s.replaceAll("R$", "").replaceAll(/\s+/g, "");
+        if(t.includes(",")){
+          t = t.replaceAll(".", "").replaceAll(",", ".");
+        }
+        const n = Number(t);
+        return Number.isFinite(n) ? Math.round(n*100)/100 : NaN;
+      }
+
+      function formatBRLInput(valueNumber){
+        if(!Number.isFinite(valueNumber)) return "";
+        return valueNumber.toFixed(2).replace(".", ",");
+      }
+
+      function escapeHtml(str){
+        return String(str)
+          .replaceAll("&","&amp;")
+          .replaceAll("<","&lt;")
+          .replaceAll(">","&gt;")
+          .replaceAll('"',"&quot;")
+          .replaceAll("'","&#039;");
+      }
+
+      function setCategoryOptions(){
+        els.catInput.innerHTML = CATEGORIES.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+        els.filterCat.innerHTML =
+          `<option value="todas">Todas as categorias</option>` +
+          CATEGORIES.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      }
+
+      function applyFilters(items){
+        const q = (els.searchInput.value || "").trim().toLowerCase();
+        const ft = els.filterType.value;
+        const fc = els.filterCat.value;
+
+        return items.filter(it => {
+          const okQ = !q || it.desc.toLowerCase().includes(q);
+          const okT = (ft === "todos") || (it.type === ft);
+          const okC = (fc === "todas") || (it.cat === fc);
+          return okQ && okT && okC;
+        }).sort((a,b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+      }
+
+      function render(monthItems){
+        const items = applyFilters(monthItems);
+
+        els.tbody.innerHTML = items.map(it => {
+          const pill = it.type === "receita"
+            ? `<span class="pill in"><span class="dot"></span>Receita</span>`
+            : `<span class="pill out"><span class="dot"></span>Despesa</span>`;
+
+          return `
+            <tr data-id="${it.id}">
+              <td data-label="Data">${isoToPT(it.date)}</td>
+              <td data-label="Tipo">${pill}</td>
+              <td data-label="Descrição">${escapeHtml(it.desc)}</td>
+              <td data-label="Categoria">${escapeHtml(it.cat || "Sem categoria")}</td>
+              <td data-label="Valor" class="right">${brl.format(it.value)}</td>
+              <td data-label="Ações" class="right">
+                <div class="actions">
+                  <button class="mini primary" type="button" data-action="edit">Editar</button>
+                  <button class="mini danger" type="button" data-action="remove">Remover</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        const totalR = monthItems.filter(x => x.type === "receita").reduce((s,x)=>s+x.value,0);
+        const totalD = monthItems.filter(x => x.type === "despesa").reduce((s,x)=>s+x.value,0);
+        const bal = totalR - totalD;
+
+        els.totalReceitas.textContent = brl.format(totalR);
+        els.totalDespesas.textContent = brl.format(totalD);
+        els.saldo.textContent = brl.format(bal);
+
+        const kpiBal = els.saldo.closest(".kpi");
+        kpiBal.classList.toggle("negative", bal < 0);
+      }
+
+      function getMonth(){ return els.monthPicker.value; }
+
+      // Estado de edição
+      let editingId = null;
+
+      function resetForm(){
+        editingId = null;
+        els.btnAdd.textContent = "Adicionar";
+        els.descInput.value = "";
+        els.valueInput.value = "";
+        els.typeInput.value = "despesa";
+        els.catInput.value = "Sem categoria";
+        els.dateInput.value = todayISO();
+        els.descInput.focus();
+      }
+
+      function bootDefaults(){
+        els.monthPicker.value = monthISO();
+        els.dateInput.value = todayISO();
+        els.typeInput.value = "despesa";
+        els.catInput.value = "Sem categoria";
+      }
+
+      els.btnAdd.addEventListener("click", () => {
+        const month = getMonth();
+        if(!month){ alert("Selecione o mês."); return; }
+
+        const date = els.dateInput.value || todayISO(); // continua ISO para não quebrar o input
+        const type = els.typeInput.value;
+        const desc = (els.descInput.value || "").trim();
+        const value = parseBRL(els.valueInput.value);
+        const cat = els.catInput.value || "Sem categoria";
+
+        if(!desc){ alert("Informe a descrição."); els.descInput.focus(); return; }
+        if(!Number.isFinite(value) || value <= 0){ alert("Informe um valor maior que zero (ex.: 10,50)."); els.valueInput.focus(); return; }
+
+        const items = load(month);
+
+        if(editingId){
+          const idx = items.findIndex(x => x.id === editingId);
+          if(idx === -1){ alert("Não encontrei o item para editar."); resetForm(); render(items); return; }
+          items[idx] = { ...items[idx], date, type, desc, value, cat };
+          save(month, items);
+          resetForm();
+          render(items);
+          return;
+        }
+
+        items.push({ id: uid(), date, type, desc, value, cat });
+        save(month, items);
+        els.descInput.value = "";
+        els.valueInput.value = "";
+        els.descInput.focus();
+        render(items);
+      });
+
+      els.btnClear.addEventListener("click", () => {
+        const month = getMonth();
+        if(!month) return;
+        if(!confirm(`Apagar todos os lançamentos de ${month}?`)) return;
+        save(month, []);
+        resetForm();
+        render([]);
+      });
+
+      els.monthPicker.addEventListener("change", () => {
+        resetForm();
+        render(load(getMonth()));
+      });
+
+      [els.searchInput, els.filterType, els.filterCat].forEach(el => {
+        el.addEventListener("input", () => render(load(getMonth())));
+        el.addEventListener("change", () => render(load(getMonth())));
+      });
+
+      els.valueInput.addEventListener("blur", () => {
+        const n = parseBRL(els.valueInput.value);
+        if(Number.isFinite(n)) els.valueInput.value = formatBRLInput(n);
+      });
+
+      els.tbody.addEventListener("click", (ev) => {
+        const btn = ev.target.closest("button[data-action]");
+        if(!btn) return;
+        const tr = btn.closest("tr");
+        const id = tr?.dataset?.id;
+        if(!id) return;
+
+        const month = getMonth();
+        const items = load(month);
+        const it = items.find(x => x.id === id);
+        if(!it) return;
+
+        const action = btn.dataset.action;
+
+        if(action === "remove"){
+          if(!confirm("Remover este lançamento?")) return;
+          const next = items.filter(x => x.id !== id);
+          save(month, next);
+          if(editingId === id) resetForm();
+          render(next);
+          return;
+        }
+
+        if(action === "edit"){
+          editingId = id;
+          els.btnAdd.textContent = "Salvar";
+          els.dateInput.value = it.date; // continua ISO para o input type="date"
+          els.typeInput.value = it.type;
+          els.descInput.value = it.desc;
+          els.valueInput.value = formatBRLInput(it.value);
+          els.catInput.value = it.cat || "Sem categoria";
+          els.descInput.focus();
+          return;
+        }
+      });
+
+      els.btnExport.addEventListener("click", () => {
+        const month = getMonth();
+        const items = load(month);
+        const rows = [
+          ["id","date","type","desc","cat","value"].join(","),
+          ...items.map(it => [
+            it.id,
+            isoToPT(it.date), // exporta a data em DD/MM/AAAA
+            it.type,
+            csvEscape(it.desc),
+            csvEscape(it.cat || "Sem categoria"),
+            String(it.value).replace(".", ".")
+          ].join(","))
+        ];
+        const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `controle-financeiro_${month}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
+
+      function csvEscape(s){
+        const t = String(s ?? "");
+        if(/[",\n]/.test(t)) return `"${t.replaceAll('"','""')}"`;
+        return t;
+      }
+
+      setCategoryOptions();
+      bootDefaults();
+      render(load(getMonth()));
+    })();
+  </script>
+</body>
+</html>
